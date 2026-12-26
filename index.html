@@ -21,6 +21,10 @@ button.p{background:var(--acc);border:0;color:#fff;font-weight:600}
 small{color:var(--mut)}
 #code{background:#fff;border-radius:14px;padding:16px;display:flex;justify-content:center}
 #code svg,#code img{max-width:100%;height:auto}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+nav button.on{background:var(--acc);color:#fff}
+main{padding-bottom:100px}
+input[type=color]{height:52px;padding:6px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -30,13 +34,15 @@ small{color:var(--mut)}
 <small id="stato">Caricamento…</small>
 <section id="home">
 <div id="list"></div>
-<form id="f">
+<p id="empty">Nessuna carta. Tocca Aggiungi.</p>
+<form id="f" hidden>
 <h3>Aggiungi carta</h3>
 <input id="n" placeholder="Nome (es. Coop, Eni)" required maxlength="40">
 <select id="cat"><option>Supermercato</option><option>Carburante</option><option>Altro</option></select>
 <input id="num" placeholder="Numero carta" required maxlength="200" autocomplete="off">
 <input id="site" placeholder="Sito per il logo (es. coop.it)" autocapitalize="off" autocorrect="off">
 <select id="fmt"><option value="auto">Codice a barre (automatico)</option><option value="qr">QR</option></select>
+<label>Colore della carta<input type="color" id="col" value="#000000"></label>
 <button class="p" id="save" disabled>Salva</button>
 </form>
 </section>
@@ -45,27 +51,33 @@ small{color:var(--mut)}
 <h2 id="dn"></h2>
 <div id="code"></div>
 <p id="dnum" style="text-align:center;word-break:break-all"></p>
+<button id="edit">Modifica carta</button>
 <button id="del">Elimina carta</button>
 </section>
 </main>
+<nav id="nav"><button id="t1" class="on">Archivio</button><button id="t2">Aggiungi</button></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 let cards=[],col=null,cur=null;
+function tab(add){$('f').hidden=!add;$('list').hidden=add;$('empty').hidden=add||cards.length>0;$('t1').className=add?'':'on';$('t2').className=add?'on':''}
+function paint(hex){const n=parseInt(hex.slice(1),16),light=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150;
+  document.body.style.background=hex;document.body.style.color=light?'#111':'#fff'}
 function render(){
   $('list').textContent='';
   [...cards].sort((a,b)=>(a.cat+a.n).localeCompare(b.cat+b.n)).forEach(c=>{
-    const b=document.createElement('button');b.className='c';
+    const b=document.createElement('button');b.className='c';b.style.borderLeft='10px solid '+(c.col||'#000000');
     b.textContent=({Supermercato:'🛒 ',Carburante:'⛽ '}[c.cat]||'💳 ')+c.n;
     if(c.site){const i=new Image(32,32);i.alt='';i.style.cssText='vertical-align:middle;margin-right:10px;border-radius:6px';
       i.onload=()=>b.firstChild.textContent=c.n;i.onerror=()=>i.remove();
       b.textContent='';b.append(c.n);i.src='https://www.google.com/s2/favicons?sz=128&domain='+encodeURIComponent(c.site);b.prepend(i);i.onload=null}
     b.onclick=()=>show(c);$('list').append(b);
   });
+  $('empty').hidden=cards.length>0||!$('f').hidden;
 }
 function show(c){
-  cur=c;$('home').hidden=true;$('det').hidden=false;$('del').textContent='Elimina carta';
+  cur=c;$('nav').hidden=true;paint(c.col||'#000000');$('home').hidden=true;$('det').hidden=false;$('del').textContent='Elimina carta';
   $('dn').textContent=c.n;$('dnum').textContent=c.num;
   const box=$('code');box.textContent='';
   try{
@@ -76,18 +88,23 @@ function show(c){
     s.setAttribute('viewBox','0 0 '+parseFloat(s.getAttribute('width'))+' '+parseFloat(s.getAttribute('height')));
   }catch(e){box.textContent='Impossibile creare il codice';box.style.color='#000'}
 }
-function home(){$('det').hidden=true;$('home').hidden=false}
+function home(){$('nav').hidden=false;document.body.style.background=document.body.style.color='';$('det').hidden=true;$('home').hidden=false}
 $('back').onclick=home;
+let edit=null;
+function mode(id){edit=id;$('f').reset();$('save').textContent=id?'Salva modifiche':'Salva';$('f').querySelector('h3').textContent=id?'Modifica carta':'Aggiungi carta'}
+$('t1').onclick=()=>{mode(null);tab(false)};$('t2').onclick=()=>{mode(null);tab(true)};
+$('edit').onclick=()=>{const c=cur;home();mode(c.id);tab(true);
+  $('n').value=c.n;$('cat').value=c.cat;$('num').value=c.num;$('fmt').value=c.fmt;$('site').value=c.site||'';$('col').value=c.col||'#000000';scrollTo(0,0)};
 function local(){try{localStorage.setItem('carte',JSON.stringify(cards))}catch(e){$('stato').textContent='Attenzione: salvataggio non riuscito'}}
 const fail=()=>$('stato').textContent='Errore di sincronizzazione: riprova più tardi';
 $('f').onsubmit=async e=>{
   e.preventDefault();
-  const c={n:$('n').value.trim(),cat:$('cat').value,num:$('num').value.trim(),fmt:$('fmt').value,site:$('site').value.trim().replace(/^https?:\/\//,'').split('/')[0]};
+  const c={n:$('n').value.trim(),cat:$('cat').value,num:$('num').value.trim(),fmt:$('fmt').value,col:$('col').value,site:$('site').value.trim().replace(/^https?:\/\//,'').split('/')[0]};
   if(!c.n||!c.num)return;
-  const id='c'+Date.now();
+  const id=edit||'c'+Date.now();
   try{
-    if(col)await col.doc(id).set(c);else{cards.push({...c,id});local();render()}
-    $('f').reset();
+    if(col)await col.doc(id).set(c);else{cards=edit?cards.map(x=>x.id===id?{...c,id}:x):[...cards,{...c,id}];local();render()}
+    mode(null);tab(false);
   }catch(err){fail()}
 };
 $('del').onclick=async()=>{
