@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carte">
+<title>Le mie carte</title>
+<meta name="claude:search" content="Portafoglio di tessere fedeltà e carte carburante. Si salvano nome e numero della carta e si mostra il codice a barre o QR in cassa. Elenco semplice per categoria, adatto al telefono.">
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--fg:#17181a;--mut:#666;--acc:#0a66d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111214;--card:#1d1f23;--fg:#f1f1f3;--mut:#a3a3aa;--acc:#5aa2ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111214;--card:#1d1f23;--fg:#f1f1f3;--mut:#a3a3aa;--acc:#5aa2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+input,select,button{font:inherit;width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #8886;background:var(--card);color:var(--fg)}
+button.p{background:var(--acc);border:0;color:#fff;font-weight:600}
+.c{text-align:left}
+small{color:var(--mut)}
+#code{background:#fff;border-radius:14px;padding:16px;display:flex;justify-content:center}
+#code svg,#code img{max-width:100%;height:auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Le mie carte</h1>
+<small id="stato">Caricamento…</small>
+<section id="home">
+<div id="list"></div>
+<form id="f">
+<h3>Aggiungi carta</h3>
+<input id="n" placeholder="Nome (es. Coop, Eni)" required maxlength="40">
+<select id="cat"><option>Supermercato</option><option>Carburante</option><option>Altro</option></select>
+<input id="num" placeholder="Numero carta" required maxlength="200" autocomplete="off">
+<input id="site" placeholder="Sito per il logo (es. coop.it)" autocapitalize="off" autocorrect="off">
+<select id="fmt"><option value="auto">Codice a barre (automatico)</option><option value="qr">QR</option></select>
+<button class="p" id="save" disabled>Salva</button>
+</form>
+</section>
+<section id="det" hidden>
+<button id="back">‹ Indietro</button>
+<h2 id="dn"></h2>
+<div id="code"></div>
+<p id="dnum" style="text-align:center;word-break:break-all"></p>
+<button id="del">Elimina carta</button>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let cards=[],col=null,cur=null;
+function render(){
+  $('list').textContent='';
+  [...cards].sort((a,b)=>(a.cat+a.n).localeCompare(b.cat+b.n)).forEach(c=>{
+    const b=document.createElement('button');b.className='c';
+    b.textContent=({Supermercato:'🛒 ',Carburante:'⛽ '}[c.cat]||'💳 ')+c.n;
+    if(c.site){const i=new Image(32,32);i.alt='';i.style.cssText='vertical-align:middle;margin-right:10px;border-radius:6px';
+      i.onload=()=>b.firstChild.textContent=c.n;i.onerror=()=>i.remove();
+      b.textContent='';b.append(c.n);i.src='https://www.google.com/s2/favicons?sz=128&domain='+encodeURIComponent(c.site);b.prepend(i);i.onload=null}
+    b.onclick=()=>show(c);$('list').append(b);
+  });
+}
+function show(c){
+  cur=c;$('home').hidden=true;$('det').hidden=false;$('del').textContent='Elimina carta';
+  $('dn').textContent=c.n;$('dnum').textContent=c.num;
+  const box=$('code');box.textContent='';
+  try{
+    if(c.fmt==='qr'){new QRCode(box,{text:c.num,width:240,height:240});return}
+    const s=document.createElementNS('http://www.w3.org/2000/svg','svg');box.append(s);
+    const draw=f=>{let ok=false;JsBarcode(s,c.num,{format:f,displayValue:false,width:3,height:120,margin:12,valid:v=>ok=v});return ok};
+    if(!(/^\d{13}$/.test(c.num)&&draw('EAN13'))&&!draw('CODE128'))throw 0;
+    s.setAttribute('viewBox','0 0 '+parseFloat(s.getAttribute('width'))+' '+parseFloat(s.getAttribute('height')));
+  }catch(e){box.textContent='Impossibile creare il codice';box.style.color='#000'}
+}
+function home(){$('det').hidden=true;$('home').hidden=false}
+$('back').onclick=home;
+function local(){try{localStorage.setItem('carte',JSON.stringify(cards))}catch(e){$('stato').textContent='Attenzione: salvataggio non riuscito'}}
+const fail=()=>$('stato').textContent='Errore di sincronizzazione: riprova più tardi';
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const c={n:$('n').value.trim(),cat:$('cat').value,num:$('num').value.trim(),fmt:$('fmt').value,site:$('site').value.trim().replace(/^https?:\/\//,'').split('/')[0]};
+  if(!c.n||!c.num)return;
+  const id='c'+Date.now();
+  try{
+    if(col)await col.doc(id).set(c);else{cards.push({...c,id});local();render()}
+    $('f').reset();
+  }catch(err){fail()}
+};
+$('del').onclick=async()=>{
+  if($('del').textContent==='Elimina carta'){$('del').textContent='Tocca ancora per confermare';return}
+  try{
+    if(col)await col.doc(cur.id).delete();else{cards=cards.filter(c=>c.id!==cur.id);local();render()}
+    home();
+  }catch(e){fail()}
+};
+try{cards=JSON.parse(localStorage.getItem('carte'))||[]}catch(e){}
+render();$('save').disabled=false;$('stato').textContent='';
+navigator.storage?.persist?.();
+navigator.serviceWorker?.register('sw.js');
+</script>
+</body>
+</html>
