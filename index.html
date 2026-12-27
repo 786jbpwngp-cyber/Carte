@@ -48,6 +48,8 @@ nav button.on{background:var(--acc);color:#fff;border-color:transparent}
 #scan .btn{background:#fff;color:#111}
 #scan p{text-align:center}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));max-width:440px;margin:auto;background:#222;color:#fff;border:1px solid #fff3;padding:13px 16px;border-radius:14px;text-align:center;z-index:9}
+#warn{background:#b42318;color:#fff;padding:12px 14px;border-radius:14px}
+#err{color:#d92d20;font-weight:600;margin:14px 4px 0}
 .note{font-size:14px;color:var(--mut);margin:8px 4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -56,6 +58,7 @@ nav button.on{background:var(--acc);color:#fff;border-color:transparent}
 <main>
 <section id="arch">
 <h1>Le mie carte</h1>
+<p id="warn" hidden>Qui le carte non vengono salvate: spariranno alla chiusura. Apri l’app dall’icona sulla schermata Home.</p>
 <input id="q" type="search" placeholder="Cerca una carta" aria-label="Cerca una carta" hidden>
 <div id="list"></div>
 <div id="bk">
@@ -64,10 +67,11 @@ nav button.on{background:var(--acc);color:#fff;border-color:transparent}
 <button class="btn" id="imp">Importa da un file</button>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <p class="note">Salva la copia in File o iCloud: ti serve se cambi iPhone o elimini l’app.</p>
+<p class="note">Versione 4</p>
 </div>
 </section>
 
-<form id="f" hidden>
+<form id="f" hidden novalidate>
 <h1 id="ft">Aggiungi carta</h1>
 <button type="button" class="btn p" id="cam">Scansiona con la fotocamera</button>
 <label for="n">Nome</label><input id="n" placeholder="Es. Coop, Eni" required maxlength="40" autocomplete="off">
@@ -78,7 +82,8 @@ nav button.on{background:var(--acc);color:#fff;border-color:transparent}
 <label for="site">Sito per il logo (facoltativo)</label><input id="site" placeholder="Es. coop.it" autocapitalize="off" autocorrect="off" spellcheck="false">
 <div class="lab">Colore della carta</div>
 <div class="sw" id="sw"><input type="color" id="col" value="#000000" aria-label="Altro colore"></div>
-<button class="btn p" id="save" style="margin-top:22px">Salva</button>
+<p id="err" role="alert" hidden></p>
+<button type="button" class="btn p" id="save" style="margin-top:22px">Salva</button>
 </form>
 
 <section id="det" hidden>
@@ -103,9 +108,9 @@ const COLORI=[NERO,'#d92d20','#e8590c','#f5c400','#12804a','#0a66d6','#6d28d9'];
 let cards=[],cur=null,edit=null,lock=null,tt;
 
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3000)}
-// salva prima sul telefono: se non riesce, l'elenco resta com'era
+// se la memoria del telefono è bloccata la carta si aggiunge comunque, con un avviso fisso
 function store(next){
-  try{localStorage.setItem('carte',JSON.stringify(next))}catch(e){toast('Salvataggio non riuscito: memoria non disponibile');return false}
+  try{localStorage.setItem('carte',JSON.stringify(next));$('warn').hidden=true}catch(e){$('warn').hidden=false}
   cards=next;render();return true;
 }
 const ink=hex=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150?'#111':'#fff'};
@@ -172,19 +177,21 @@ COLORI.forEach((c,i)=>{const b=document.createElement('button');b.type='button';
   b.setAttribute('aria-label',['Nero','Rosso','Arancione','Giallo','Verde','Blu','Viola'][i]);b.onclick=()=>setCol(c);$('sw').insertBefore(b,$('col'))});
 $('col').oninput=()=>setCol($('col').value);
 function form(c){
-  $('f').reset();edit=c?.id||null;view('form');
+  $('f').reset();$('err').hidden=true;edit=c?.id||null;view('form');
   $('ft').textContent=c?'Modifica carta':'Aggiungi carta';$('save').textContent=c?'Salva modifiche':'Salva';
   if(c){$('n').value=c.n;$('cat').value=c.cat;$('num').value=c.num;$('fmt').value=c.fmt||'auto';$('site').value=c.site||''}
   setCol(c?.col||NERO);
 }
 $('t1').onclick=()=>view('arch');$('t2').onclick=()=>form();$('edit').onclick=()=>form(cur);
-$('f').onsubmit=e=>{
-  e.preventDefault();
+function salva(){
   const old=cards.find(x=>x.id===edit),c={...old,id:edit||'c'+Date.now(),n:$('n').value.trim(),cat:$('cat').value,num:$('num').value.trim(),fmt:$('fmt').value,col:$('col').value,
     site:$('site').value.trim().replace(/^https?:\/\//i,'').split('/')[0]};
-  if(!c.n||!c.num){toast('Inserisci nome e numero');return}
-  if(store(old?cards.map(x=>x.id===c.id?c:x):[...cards,c])){$('q').value='';render();view('arch');toast(old?'Modifiche salvate':'Carta salvata')}
-};
+  if(!c.n||!c.num){$('err').textContent=!c.n?'Manca il nome della carta':'Manca il numero della carta';$('err').hidden=false;$(c.n?'num':'n').focus();return}
+  if(store(old?cards.map(x=>x.id===c.id?c:x):[...cards,c])){$('q').value='';render();view('arch');toast(old?'Modifiche salvate':'Carta aggiunta')}
+}
+$('save').onclick=salva;
+$('f').onsubmit=e=>{e.preventDefault();salva()};
+$('f').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur()}};
 
 // Scansione
 let sc=null,scanning=false;
@@ -205,7 +212,7 @@ $('cam').onclick=async()=>{
       $('num').value=t;$('fmt').value=MAP[r?.result?.format?.formatName]||'auto';chiudi();toast('Codice letto: controlla il numero');
     },()=>{});
     if(!scanning){try{await s.stop()}catch(e){}return}
-    sc=s;$('sm').textContent='Inquadra il codice della tessera';
+    sc=s;$('sm').textContent='Inquadra il codice della tessera. Se non lo legge, tocca Annulla e scrivi il numero a mano.';
   }catch(e){
     if(!scanning)return;
     chiudi();toast(e?.message==='rete'?'Serve internet per la prima scansione':'Fotocamera non disponibile: controlla il permesso o scrivi il numero');
@@ -234,7 +241,8 @@ $('file').onchange=async()=>{
   }catch(e){toast('Questo file non è una copia valida')}
 };
 
-try{cards=JSON.parse(localStorage.getItem('carte'))||[]}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('carte'));if(Array.isArray(d))cards=d.filter(c=>c&&typeof c.n==='string'&&typeof c.num==='string')}catch(e){}
+try{localStorage.setItem('prova','1');localStorage.removeItem('prova')}catch(e){$('warn').hidden=false}
 render();view('arch');
 navigator.storage?.persist?.();
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
