@@ -7,117 +7,237 @@
 <meta name="apple-mobile-web-app-title" content="Carte">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Le mie carte</title>
-<meta name="claude:search" content="Portafoglio di tessere fedeltà e carte carburante. Si salvano nome e numero della carta e si mostra il codice a barre o QR in cassa. Elenco semplice per categoria, adatto al telefono.">
 <style>
-:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--fg:#17181a;--mut:#666;--acc:#0a66d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111214;--card:#1d1f23;--fg:#f1f1f3;--mut:#a3a3aa;--acc:#5aa2ff}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#111214;--card:#1d1f23;--fg:#f1f1f3;--mut:#a3a3aa;--acc:#5aa2ff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px system-ui,sans-serif}
-main{max-width:480px;margin:auto;padding:16px}
-input,select,button{font:inherit;width:100%;padding:12px;margin:5px 0;border-radius:12px;border:1px solid #8886;background:var(--card);color:var(--fg)}
-button.p{background:var(--acc);border:0;color:#fff;font-weight:600}
-.c{text-align:left}
-small{color:var(--mut)}
-#code{background:#fff;border-radius:14px;padding:16px;display:flex;justify-content:center}
-#code svg,#code img{max-width:100%;height:auto}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg)}
-nav button.on{background:var(--acc);color:#fff}
-main{padding-bottom:100px}
-input[type=color]{height:52px;padding:6px}
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--fg:#17181a;--mut:#63636b;--line:#0002;--acc:#4f46e5}
+@media(prefers-color-scheme:dark){:root{--bg:#0e0e11;--card:#1d1e23;--fg:#f3f3f5;--mut:#a5a5ae;--line:#fff2}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:17px/1.35 -apple-system,system-ui,sans-serif;transition:background .25s}
+main{max-width:480px;margin:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(110px + env(safe-area-inset-bottom,0px))}
+h1{font-size:32px;margin:8px 0 14px;letter-spacing:-.02em}
+h2{font-size:15px;color:var(--mut);margin:22px 4px 8px;font-weight:600}
+input,select,button{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+input:not([type=color]):not([type=file]),select{width:100%;min-height:50px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+label,.lab{display:block;font-size:14px;color:var(--mut);margin:14px 4px 6px}
+.btn{display:block;width:100%;min-height:50px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-top:10px;font-weight:600}
+.btn.p{background:var(--acc);color:#fff;border:0}
+.btn:disabled{opacity:.5}
+.card{display:flex;align-items:center;gap:14px;width:100%;min-height:84px;padding:16px;margin-bottom:10px;border-radius:20px;text-align:left;border:1px solid var(--line);box-shadow:0 3px 10px #0002;transition:transform .12s}
+.card:active{transform:scale(.98)}
+.logo{flex:none;width:46px;height:46px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:24px;overflow:hidden}
+.logo img{width:34px;height:34px;object-fit:contain}
+.card b{flex:1;font-size:20px;min-width:0;overflow-wrap:anywhere}
+.empty{text-align:center;color:var(--mut);padding:60px 20px}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line)}
+.sw button.on{outline:3px solid var(--acc);outline-offset:2px}
+.sw input{width:44px;height:44px;padding:2px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+nav{position:fixed;inset:auto 0 0;display:flex;gap:8px;max-width:480px;margin:auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+nav button{flex:1;min-height:50px;border-radius:16px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+nav button.on{background:var(--acc);color:#fff;border-color:transparent}
+#top{display:flex;justify-content:space-between;margin:0 -8px}
+#top button{min-height:46px;padding:8px;font-weight:600}
+#dn{font-size:30px;color:inherit;margin:12px 0 18px;text-align:center;overflow-wrap:anywhere}
+#code{background:#fff;color:#111;border-radius:20px;padding:20px 12px;min-height:170px;display:flex;align-items:center;justify-content:center}
+#code svg{width:100%;height:auto;max-height:240px}
+#code img,#code canvas{width:min(100%,260px);height:auto}
+#dnum{display:block;width:100%;padding:16px 4px;font-size:21px;letter-spacing:.06em;overflow-wrap:anywhere;text-align:center}
+#det .btn{background:#8883;border-color:#8886;color:inherit}
+#scan{position:fixed;inset:0;background:#000;color:#fff;z-index:5;display:flex;flex-direction:column;justify-content:center;padding:20px}
+#scan .btn{background:#fff;color:#111}
+#scan p{text-align:center}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));max-width:440px;margin:auto;background:#222;color:#fff;border:1px solid #fff3;padding:13px 16px;border-radius:14px;text-align:center;z-index:9}
+.note{font-size:14px;color:var(--mut);margin:8px 4px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
+<section id="arch">
 <h1>Le mie carte</h1>
-<small id="stato">Caricamento…</small>
-<section id="home">
+<input id="q" type="search" placeholder="Cerca una carta" aria-label="Cerca una carta" hidden>
 <div id="list"></div>
-<p id="empty">Nessuna carta. Tocca Aggiungi.</p>
-<form id="f" hidden>
-<h3>Aggiungi carta</h3>
-<input id="n" placeholder="Nome (es. Coop, Eni)" required maxlength="40">
-<select id="cat"><option>Supermercato</option><option>Carburante</option><option>Altro</option></select>
-<input id="num" placeholder="Numero carta" required maxlength="200" autocomplete="off">
-<input id="site" placeholder="Sito per il logo (es. coop.it)" autocapitalize="off" autocorrect="off">
-<select id="fmt"><option value="auto">Codice a barre (automatico)</option><option value="qr">QR</option></select>
-<label>Colore della carta<input type="color" id="col" value="#000000"></label>
-<button class="p" id="save" disabled>Salva</button>
-</form>
+<div id="bk">
+<h2>Copia di sicurezza</h2>
+<button class="btn" id="exp">Esporta le carte</button>
+<button class="btn" id="imp">Importa da un file</button>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<p class="note">Salva la copia in File o iCloud: ti serve se cambi iPhone o elimini l’app.</p>
+</div>
 </section>
+
+<form id="f" hidden>
+<h1 id="ft">Aggiungi carta</h1>
+<button type="button" class="btn p" id="cam">Scansiona con la fotocamera</button>
+<label for="n">Nome</label><input id="n" placeholder="Es. Coop, Eni" required maxlength="40" autocomplete="off">
+<label for="num">Numero carta</label><input id="num" required maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<label for="cat">Categoria</label><select id="cat"><option>Supermercato</option><option>Carburante</option><option>Altro</option></select>
+<label for="fmt">Tipo di codice</label><select id="fmt">
+<option value="auto">Codice a barre (automatico)</option><option value="qr">QR</option><option value="code128">Code 128</option><option value="ean8">EAN-8</option><option value="upc">UPC</option><option value="code39">Code 39</option><option value="itf">ITF</option></select>
+<label for="site">Sito per il logo (facoltativo)</label><input id="site" placeholder="Es. coop.it" autocapitalize="off" autocorrect="off" spellcheck="false">
+<div class="lab">Colore della carta</div>
+<div class="sw" id="sw"><input type="color" id="col" value="#000000" aria-label="Altro colore"></div>
+<button class="btn p" id="save" style="margin-top:22px">Salva</button>
+</form>
+
 <section id="det" hidden>
-<button id="back">‹ Indietro</button>
+<div id="top"><button id="back">‹ Indietro</button><button id="fav"></button></div>
 <h2 id="dn"></h2>
 <div id="code"></div>
-<p id="dnum" style="text-align:center;word-break:break-all"></p>
-<button id="edit">Modifica carta</button>
-<button id="del">Elimina carta</button>
+<button id="dnum" aria-label="Copia il numero"></button>
+<button class="btn" id="edit">Modifica carta</button>
+<button class="btn" id="del">Elimina carta</button>
 </section>
 </main>
-<nav id="nav"><button id="t1" class="on">Archivio</button><button id="t2">Aggiungi</button></nav>
+<nav id="nav"><button id="t1">Archivio</button><button id="t2">Aggiungi</button></nav>
+<div id="scan" hidden><div id="reader"></div><p id="sm">Inquadra il codice della tessera</p><button class="btn" id="stop">Annulla</button></div>
+<div id="toast" role="status" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-const $=id=>document.getElementById(id);
-let cards=[],col=null,cur=null;
-function tab(add){$('f').hidden=!add;$('list').hidden=add;$('empty').hidden=add||cards.length>0;$('t1').className=add?'':'on';$('t2').className=add?'on':''}
-function paint(hex){const n=parseInt(hex.slice(1),16),light=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150;
-  document.body.style.background=hex;document.body.style.color=light?'#111':'#fff'}
-function render(){
-  $('list').textContent='';
-  [...cards].sort((a,b)=>(a.cat+a.n).localeCompare(b.cat+b.n)).forEach(c=>{
-    const b=document.createElement('button');b.className='c';b.style.borderLeft='10px solid '+(c.col||'#000000');
-    b.textContent=({Supermercato:'🛒 ',Carburante:'⛽ '}[c.cat]||'💳 ')+c.n;
-    if(c.site){const i=new Image(32,32);i.alt='';i.style.cssText='vertical-align:middle;margin-right:10px;border-radius:6px';
-      i.onload=()=>b.firstChild.textContent=c.n;i.onerror=()=>i.remove();
-      b.textContent='';b.append(c.n);i.src='https://www.google.com/s2/favicons?sz=128&domain='+encodeURIComponent(c.site);b.prepend(i);i.onload=null}
-    b.onclick=()=>show(c);$('list').append(b);
-  });
-  $('empty').hidden=cards.length>0||!$('f').hidden;
+const $=id=>document.getElementById(id),NERO='#000000';
+const CATS=['Supermercato','Carburante','Altro'],FMTS=['auto','qr','code128','ean8','upc','code39','itf'];
+const EMO={Supermercato:'🛒',Carburante:'⛽',Altro:'💳'};
+const COLORI=[NERO,'#d92d20','#e8590c','#f5c400','#12804a','#0a66d6','#6d28d9'];
+let cards=[],cur=null,edit=null,lock=null,tt;
+
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3000)}
+// salva prima sul telefono: se non riesce, l'elenco resta com'era
+function store(next){
+  try{localStorage.setItem('carte',JSON.stringify(next))}catch(e){toast('Salvataggio non riuscito: memoria non disponibile');return false}
+  cards=next;render();return true;
 }
-function show(c){
-  cur=c;$('nav').hidden=true;paint(c.col||'#000000');$('home').hidden=true;$('det').hidden=false;$('del').textContent='Elimina carta';
-  $('dn').textContent=c.n;$('dnum').textContent=c.num;
+const ink=hex=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150?'#111':'#fff'};
+
+function view(v){
+  $('arch').hidden=v!=='arch';$('f').hidden=v!=='form';$('det').hidden=v!=='det';$('nav').hidden=v==='det';
+  $('t1').className=v==='arch'?'on':'';$('t2').className=v==='form'?'on':'';
+  if(v!=='det'){document.body.style.background=document.body.style.color='';cur=null;lock?.release().catch(()=>{});lock=null}
+  scrollTo(0,0);
+}
+function logo(c){
+  const d=document.createElement('span');d.className='logo';d.textContent=EMO[c.cat]||'💳';
+  if(c.site){const i=new Image();i.alt='';i.onload=()=>d.replaceChildren(i);
+    i.src='https://www.google.com/s2/favicons?sz=128&domain='+encodeURIComponent(c.site)}
+  return d;
+}
+function render(){
+  const L=$('list'),q=$('q').value.trim().toLowerCase();L.textContent='';
+  $('q').hidden=cards.length<4&&!q;$('exp').hidden=!cards.length;
+  const found=cards.filter(c=>c.n.toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n,'it'));
+  if(!found.length){const p=document.createElement('p');p.className='empty';p.textContent=q?'Nessuna carta trovata':'Nessuna carta. Tocca Aggiungi per inserire la prima.';L.append(p)}
+  for(const [t,g] of [['Preferite',found.filter(c=>c.fav)],...CATS.map(k=>[k,found.filter(c=>!c.fav&&c.cat===k)])]){
+    if(!g.length)continue;
+    const h=document.createElement('h2');h.textContent=t;L.append(h);
+    for(const c of g){
+      const b=document.createElement('button'),n=document.createElement('b'),col=c.col||NERO;
+      b.className='card';b.style.background=col;b.style.color=ink(col);n.textContent=c.n;
+      b.append(logo(c),n);b.onclick=()=>show(c);L.append(b);
+    }
+  }
+}
+function draw(c){
   const box=$('code');box.textContent='';
   try{
-    if(c.fmt==='qr'){new QRCode(box,{text:c.num,width:240,height:240});return}
+    if(c.fmt==='qr'){new QRCode(box,{text:c.num,width:260,height:260});return}
     const s=document.createElementNS('http://www.w3.org/2000/svg','svg');box.append(s);
-    const draw=f=>{let ok=false;JsBarcode(s,c.num,{format:f,displayValue:false,width:3,height:120,margin:12,valid:v=>ok=v});return ok};
-    if(!(/^\d{13}$/.test(c.num)&&draw('EAN13'))&&!draw('CODE128'))throw 0;
+    const go=f=>{let ok=false;try{JsBarcode(s,c.num,{format:f,displayValue:false,width:3,height:130,margin:12,valid:v=>ok=v})}catch(e){}return ok};
+    const F={code128:'CODE128',ean8:'EAN8',upc:'UPC',code39:'CODE39',itf:'ITF'}[c.fmt];
+    if(!(F?go(F):(/^\d{13}$/.test(c.num)&&go('EAN13'))||go('CODE128')))throw 0;
     s.setAttribute('viewBox','0 0 '+parseFloat(s.getAttribute('width'))+' '+parseFloat(s.getAttribute('height')));
-  }catch(e){box.textContent='Impossibile creare il codice';box.style.color='#000'}
+  }catch(e){box.textContent='Numero non adatto a questo tipo di codice. Controllalo con Modifica carta.'}
 }
-function home(){$('nav').hidden=false;document.body.style.background=document.body.style.color='';$('det').hidden=true;$('home').hidden=false}
-$('back').onclick=home;
-let edit=null;
-function mode(id){edit=id;$('f').reset();$('save').textContent=id?'Salva modifiche':'Salva';$('f').querySelector('h3').textContent=id?'Modifica carta':'Aggiungi carta'}
-$('t1').onclick=()=>{mode(null);tab(false)};$('t2').onclick=()=>{mode(null);tab(true)};
-$('edit').onclick=()=>{const c=cur;home();mode(c.id);tab(true);
-  $('n').value=c.n;$('cat').value=c.cat;$('num').value=c.num;$('fmt').value=c.fmt;$('site').value=c.site||'';$('col').value=c.col||'#000000';scrollTo(0,0)};
-function local(){try{localStorage.setItem('carte',JSON.stringify(cards))}catch(e){$('stato').textContent='Attenzione: salvataggio non riuscito'}}
-const fail=()=>$('stato').textContent='Errore di sincronizzazione: riprova più tardi';
-$('f').onsubmit=async e=>{
+async function awake(){try{const l=await navigator.wakeLock?.request('screen');if(cur)lock=l;else l?.release()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(cur&&document.visibilityState==='visible')awake()});
+function show(c){
+  view('det');cur=c;const col=c.col||NERO;
+  document.body.style.background=col;document.body.style.color=ink(col);
+  $('dn').textContent=c.n;$('dnum').textContent=c.num;$('del').textContent='Elimina carta';
+  $('fav').textContent=c.fav?'★ Preferita':'☆ Preferita';
+  draw(c);awake();
+}
+$('back').onclick=()=>view('arch');
+$('fav').onclick=()=>{const c={...cur,fav:!cur.fav};if(store(cards.map(x=>x.id===c.id?c:x))){cur=c;$('fav').textContent=c.fav?'★ Preferita':'☆ Preferita'}};
+$('dnum').onclick=async()=>{try{await navigator.clipboard.writeText(cur.num);toast('Numero copiato')}catch(e){toast('Copia non riuscita')}};
+$('del').onclick=()=>{
+  if($('del').textContent==='Elimina carta'){$('del').textContent='Tocca ancora per eliminare';return}
+  if(store(cards.filter(x=>x.id!==cur.id)))view('arch');
+};
+$('q').oninput=render;
+
+// Modulo
+function setCol(v){$('col').value=v;document.querySelectorAll('#sw button').forEach(b=>b.classList.toggle('on',b.dataset.c===v))}
+COLORI.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.dataset.c=c;b.style.background=c;
+  b.setAttribute('aria-label',['Nero','Rosso','Arancione','Giallo','Verde','Blu','Viola'][i]);b.onclick=()=>setCol(c);$('sw').insertBefore(b,$('col'))});
+$('col').oninput=()=>setCol($('col').value);
+function form(c){
+  $('f').reset();edit=c?.id||null;view('form');
+  $('ft').textContent=c?'Modifica carta':'Aggiungi carta';$('save').textContent=c?'Salva modifiche':'Salva';
+  if(c){$('n').value=c.n;$('cat').value=c.cat;$('num').value=c.num;$('fmt').value=c.fmt||'auto';$('site').value=c.site||''}
+  setCol(c?.col||NERO);
+}
+$('t1').onclick=()=>view('arch');$('t2').onclick=()=>form();$('edit').onclick=()=>form(cur);
+$('f').onsubmit=e=>{
   e.preventDefault();
-  const c={n:$('n').value.trim(),cat:$('cat').value,num:$('num').value.trim(),fmt:$('fmt').value,col:$('col').value,site:$('site').value.trim().replace(/^https?:\/\//,'').split('/')[0]};
-  if(!c.n||!c.num)return;
-  const id=edit||'c'+Date.now();
-  try{
-    if(col)await col.doc(id).set(c);else{cards=edit?cards.map(x=>x.id===id?{...c,id}:x):[...cards,{...c,id}];local();render()}
-    mode(null);tab(false);
-  }catch(err){fail()}
+  const old=cards.find(x=>x.id===edit),c={...old,id:edit||'c'+Date.now(),n:$('n').value.trim(),cat:$('cat').value,num:$('num').value.trim(),fmt:$('fmt').value,col:$('col').value,
+    site:$('site').value.trim().replace(/^https?:\/\//i,'').split('/')[0]};
+  if(!c.n||!c.num){toast('Inserisci nome e numero');return}
+  if(store(old?cards.map(x=>x.id===c.id?c:x):[...cards,c])){$('q').value='';render();view('arch');toast(old?'Modifiche salvate':'Carta salvata')}
 };
-$('del').onclick=async()=>{
-  if($('del').textContent==='Elimina carta'){$('del').textContent='Tocca ancora per confermare';return}
+
+// Scansione
+let sc=null,scanning=false;
+const lib=()=>window.Html5Qrcode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{s.remove();no(Error('rete'))};document.head.append(s)});
+async function chiudi(){scanning=false;$('scan').hidden=true;const s=sc;sc=null;try{if(s){await s.stop();s.clear()}}catch(e){}}
+$('stop').onclick=chiudi;
+$('cam').onclick=async()=>{
+  if(scanning)return;
+  scanning=true;$('scan').hidden=false;$('sm').textContent='Apro la fotocamera…';
   try{
-    if(col)await col.doc(cur.id).delete();else{cards=cards.filter(c=>c.id!==cur.id);local();render()}
-    home();
-  }catch(e){fail()}
+    await lib();if(!scanning)return;
+    const F=Html5QrcodeSupportedFormats,MAP={QR_CODE:'qr',EAN_13:'auto',EAN_8:'ean8',UPC_A:'upc',CODE_128:'code128',CODE_39:'code39',ITF:'itf'};
+    $('reader').textContent='';
+    const s=new Html5Qrcode('reader',{formatsToSupport:Object.keys(MAP).map(k=>F[k]),verbose:false});
+    await s.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.max(60,Math.floor(w*.9)),height:Math.max(60,Math.floor(h*.6))})},(t,r)=>{
+      if(!scanning)return;
+      $('num').value=t;$('fmt').value=MAP[r?.result?.format?.formatName]||'auto';chiudi();toast('Codice letto: controlla il numero');
+    },()=>{});
+    if(!scanning){try{await s.stop()}catch(e){}return}
+    sc=s;$('sm').textContent='Inquadra il codice della tessera';
+  }catch(e){
+    if(!scanning)return;
+    chiudi();toast(e?.message==='rete'?'Serve internet per la prima scansione':'Fotocamera non disponibile: controlla il permesso o scrivi il numero');
+  }
 };
+
+// Copia di sicurezza
+$('exp').onclick=async()=>{
+  const file=new File([JSON.stringify({app:'carte',carte:cards},null,1)],'carte-backup.json',{type:'application/json'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);
+};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text()),m=new Map(cards.map(c=>[c.id,c]));let k=0;
+    for(const c of d.carte){
+      if(typeof c?.n!=='string'||typeof c.num!=='string'||!c.n||!c.num)continue;
+      const id=String(c.id||'c'+Date.now()+k);
+      m.set(id,{id,n:c.n.slice(0,40),num:c.num.slice(0,200),cat:CATS.includes(c.cat)?c.cat:'Altro',fmt:FMTS.includes(c.fmt)?c.fmt:'auto',
+        col:/^#[0-9a-f]{6}$/i.test(c.col)?c.col:NERO,site:typeof c.site==='string'?c.site:'',fav:!!c.fav});k++;
+    }
+    if(!k)throw 0;
+    if(store([...m.values()]))toast('Carte importate: '+k);
+  }catch(e){toast('Questo file non è una copia valida')}
+};
+
 try{cards=JSON.parse(localStorage.getItem('carte'))||[]}catch(e){}
-render();$('save').disabled=false;$('stato').textContent='';
+render();view('arch');
 navigator.storage?.persist?.();
-navigator.serviceWorker?.register('sw.js');
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
